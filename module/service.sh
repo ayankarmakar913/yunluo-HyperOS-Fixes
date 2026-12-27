@@ -155,11 +155,47 @@ ensure_bt_bigtile_installed() {
   fi
 }
 
+sync_aosp_package_installer() {
+  if [ ! -f /system/priv-app/PackageInstaller/PackageInstaller.apk ] && \
+     ! pm list packages -u 2>/dev/null | grep -qx 'package:com\.android\.packageinstaller'; then
+    return 0
+  fi
+
+  users="$(cmd user list 2>/dev/null | sed -n 's/.*UserInfo{\([0-9][0-9]*\):.*/\1/p')"
+  [ -n "$users" ] || users="0"
+
+  for u in $users; do
+    cmd package install-existing --user "$u" com.android.packageinstaller >/dev/null 2>&1 || true
+    pm enable --user "$u" com.android.packageinstaller >/dev/null 2>&1 || true
+  done
+
+  pm path com.android.packageinstaller >/dev/null 2>&1 || return 0
+
+  cmd package clear-package-preferred-activities com.miui.packageinstaller >/dev/null 2>&1 || true
+  miui_path="$(pm path com.miui.packageinstaller 2>/dev/null || true)"
+  if [ -n "$miui_path" ]; then
+    case "$miui_path" in
+      package:/product/*|package:/system/*|package:/system_ext/*)
+        ;;
+      *)
+        pm uninstall com.miui.packageinstaller >/dev/null 2>&1 || true
+        if pm path com.miui.packageinstaller >/dev/null 2>&1; then
+          for u in $users; do
+            pm uninstall --user "$u" com.miui.packageinstaller >/dev/null 2>&1 || true
+            pm disable-user --user "$u" com.miui.packageinstaller >/dev/null 2>&1 || true
+          done
+        fi
+        ;;
+    esac
+  fi
+}
+
 main() {
   wait_for_boot_and_unlock || return 1
   sleep 5
   init_cts_settings_once
   ensure_bt_bigtile_installed
+  sync_aosp_package_installer
   enable_quick_share_components
   exempt_gsa_from_freezer
   sync_voice_interaction_service

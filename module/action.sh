@@ -21,6 +21,19 @@ else
 fi
 
 echo ""
+echo "--- AOSP Package Installer ---"
+if pm path com.miui.packageinstaller >/dev/null 2>&1; then
+    echo "HyperOS Installer: VISIBLE ($(pm path com.miui.packageinstaller 2>/dev/null | head -n1))"
+else
+    echo "HyperOS Installer: HIDDEN (OK)"
+fi
+if pm path com.android.packageinstaller >/dev/null 2>&1; then
+    echo "AOSP Installer: ACTIVE"
+else
+    echo "AOSP Installer: NOT FOUND"
+fi
+
+echo ""
 echo "--- Bluetooth Big Tile (LSPosed) ---"
 if pm path io.github.yunluo.btbigtile >/dev/null 2>&1; then
     echo "APK: installed (enable in LSPosed -> com.android.systemui)"

@@ -1,8 +1,9 @@
 #!/system/bin/sh
-ui_print "- Installing Yunluo HyperOS 4 Fixes (v1.0.0)..."
+ui_print "- Installing Yunluo HyperOS 4 Fixes (v1.1.0)..."
 ui_print "  * Backlight Fix: CcmMiuiFrameworkResOverlay + YunluoDisplayConfigOverlay + displayconfig XML"
 ui_print "  * Circle to Search: ContextualSearch overlays + feature XML + miui_shortcut_config.json"
 ui_print "  * Google Quick Share: removes cn.google.services feature & enables GMS Nearby Sharing"
+ui_print "  * AOSP Package Installer: systemlessly hides com.miui.packageinstaller"
 ui_print "  * Vector XResources Fix: non-destructive vector.dex bind-mount patcher"
 ui_print "  * Bluetooth Big Tile: bundled LSPosed module APK (io.github.yunluo.btbigtile)"
 
@@ -118,8 +119,71 @@ if [ -f "$BT_APK" ]; then
   fi
 fi
 
-# 4. Warn if old standalone modules are still installed
-for old_id in yunluo_brightness_fix yunluo_hyperos4_cts vector_xresources_fix; do
+# 4. Systemlessly hide HyperOS Package Installer (if stock Android/Google PackageInstaller exists)
+AOSP_PKG=""
+for candidate in \
+  /system/priv-app/PackageInstaller/PackageInstaller.apk \
+  /system_ext/priv-app/PackageInstaller/PackageInstaller.apk \
+  /product/priv-app/PackageInstaller/PackageInstaller.apk \
+  /product/priv-app/GooglePackageInstaller/GooglePackageInstaller.apk; do
+  if [ -f "$candidate" ]; then
+    AOSP_PKG="$candidate"
+    break
+  fi
+done
+
+if [ -n "$AOSP_PKG" ]; then
+  ui_print "- AOSP Package Installer: verified stock installer at $AOSP_PKG"
+  REPLACE_LIST=""
+  add_replace() {
+    target="$1"
+    case " $REPLACE_LIST " in
+      *" $target "*) return 0 ;;
+    esac
+    REPLACE_LIST="$REPLACE_LIST $target"
+  }
+
+  found_miui=false
+  for base in /system /product /system_ext; do
+    for sub in priv-app app; do
+      for dir in "$base/$sub"/MIUIPackageInstaller* "$base/$sub"/MiuiPackageInstaller*; do
+        [ -d "$dir" ] || continue
+        found_miui=true
+        case "$dir" in
+          /system/*) mod_rel="$dir" ;;
+          *) mod_rel="/system$dir" ;;
+        esac
+        ui_print "  * Hiding HyperOS installer: $dir"
+        add_replace "$mod_rel"
+        mkdir -p "$MODPATH$mod_rel"
+        touch "$MODPATH$mod_rel/.replace"
+      done
+    done
+  done
+
+  if [ "$found_miui" = true ] && [ ! -d /product/priv-app/MIUIPackageInstallerVariants ]; then
+    rm -rf "$MODPATH/system/product/priv-app/MIUIPackageInstallerVariants" 2>/dev/null || true
+  elif [ "$found_miui" = false ]; then
+    add_replace "/system/product/priv-app/MIUIPackageInstallerVariants"
+    mkdir -p "$MODPATH/system/product/priv-app/MIUIPackageInstallerVariants"
+    touch "$MODPATH/system/product/priv-app/MIUIPackageInstallerVariants/.replace"
+  fi
+
+  REPLACE="$REPLACE_LIST"
+
+  for d in /data/app/*/com.miui.packageinstaller-* /data/app/com.miui.packageinstaller-*; do
+    if [ -d "$d" ]; then
+      ui_print "  * Found updated com.miui.packageinstaller in /data/app; service.sh will clean it up after reboot."
+      break
+    fi
+  done
+else
+  ui_print "! AOSP Package Installer: stock installer APK not found; skipping MIUI installer hiding to keep APK installs working."
+  rm -rf "$MODPATH/system/product/priv-app/MIUIPackageInstallerVariants" 2>/dev/null || true
+fi
+
+# 5. Warn if old standalone modules are still installed
+for old_id in yunluo_brightness_fix yunluo_hyperos4_cts vector_xresources_fix hyperos_aosp_packageinstaller; do
   if [ -d "/data/adb/modules/$old_id" ] && [ ! -f "/data/adb/modules/$old_id/remove" ]; then
     ui_print "! NOTE: Old standalone module '$old_id' is still installed; consider disabling/removing it to avoid duplication."
   fi

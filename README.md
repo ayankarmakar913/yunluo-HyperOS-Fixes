@@ -19,6 +19,9 @@ All-in-one Magisk / KernelSU / APatch module for **Redmi Pad (`yunluo`) running 
 5. **Bluetooth Big Tile (bundled LSPosed APK)**
    - Bundles `YunluoBtBigTile.apk` (`io.github.yunluo.btbigtile`) and auto-installs it via `pm install -r -d`.
    - Enable it in **LSPosed Manager** with scope **`com.android.systemui`**.
+6. **HyperOS to AOSP Package Installer** (`hyperos-aosp-packageinstaller` v1.0.0)
+   - Systemlessly hides `com.miui.packageinstaller` (`/product/priv-app/MIUIPackageInstallerVariants` and any other `MIUIPackageInstaller*` directories) so HyperOS automatically uses the ROM's built-in Android Package Installer (`com.android.packageinstaller`).
+   - Safety guard verifies a stock Android/Google PackageInstaller APK exists before hiding MIUI's installer, and `service.sh` ensures `com.android.packageinstaller` is enabled across users and removes any leftover `/data/app` MIUI installer update.
 
 ## Hybrid Mount VFS
 
