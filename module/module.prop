@@ -1,0 +1,7 @@
+id=yunluo_hyperos_fixes
+name=Yunluo HyperOS 4 Fixes
+version=v1.0.0
+versionCode=100
+author=ayankarmakar913
+description=All-in-one fix module for Redmi Pad (yunluo) HyperOS 4 CN ROM: 11-bit backlight fix, Google Circle to Search, Google Quick Share (removes cn.google.services & enables GMS Nearby Sharing), Vector XResources Fix (bind-mount), and bundled Bluetooth Big Tile LSPosed APK.
+updateJson=https://raw.githubusercontent.com/ayankarmakar913/yunluo-HyperOS-Fixes/main/update.json

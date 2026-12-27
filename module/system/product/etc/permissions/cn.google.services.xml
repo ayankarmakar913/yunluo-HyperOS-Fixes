@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Removes cn.google.services feature so Google Play Services enables Global features (Quick Share / Nearby Share, etc.) without spoofing HyperOS region props. -->
+<permissions>
+    <feature name="com.google.android.feature.services_updater" />
+</permissions>

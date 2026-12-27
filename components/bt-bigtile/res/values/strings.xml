@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yunluo Bluetooth Big Tile</string>
+    <string name="xposed_description">Replaces Mobile Data big tile with Bluetooth and hides Bluetooth, Flashlight, and Airplane mode from small tiles and the Add/Edit tiles menu.</string>
+</resources>

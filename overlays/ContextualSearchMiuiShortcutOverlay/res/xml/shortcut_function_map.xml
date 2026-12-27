@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ShortcutFunctions>
+    <FunctionInfo function="launch_camera" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+        <action type="gesture_shortcut_show_for_function">double_click_volume_down</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+        <action type="other_shortcut_show_for_function">long_press_camera_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="screen_shot" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">three_gesture_down</action>
+        <action type="gesture_shortcut_show_for_function">key_combination_power_volume_down</action>
+        <action type="gesture_shortcut_show_for_function">double_knock</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+        <action type="key_shortcut_show_for_action">key_combination_volume_down_menu</action>
+    </FunctionInfo>
+    <FunctionInfo function="partial_screen_shot" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">three_gesture_long_press</action>
+        <action type="gesture_shortcut_show_for_function">knock_slide_shape</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_google_search" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">long_press_power_key</action>
+        <action type="gesture_shortcut_show_for_function">double_knock</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key_no_ui</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_voice_assistant" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">long_press_power_key</action>
+        <action type="gesture_shortcut_show_for_function">double_knock</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_xiaoai_screen_identification" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">two_gesture_long_press</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="close_app" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="turn_on_torch" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="dump_log" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_recents" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+        <action type="key_shortcut_show_for_action">press_menu</action>
+        <action type="other_shortcut_show_for_function">screen_key_press_app_switch</action>
+    </FunctionInfo>
+    <FunctionInfo function="show_menu" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+        <action type="key_shortcut_show_for_action">press_menu</action>
+    </FunctionInfo>
+    <FunctionInfo function="go_to_sleep" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_control_center" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_notification_center" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_polaroid_and_take_photo" regionType="all" regions="">
+        <action type="other_shortcut_show_for_function">long_press_camera_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_calculator" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+    </FunctionInfo>
+    <FunctionInfo function="mute" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_alipay_bus_code" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_wechat_bus_code" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_alipay_payment_code" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_wechat_payment_code" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_alipay_scanner" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_wechat_scanner" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+    </FunctionInfo>
+    <FunctionInfo function="miui_talkback" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="voice_control" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="environment_speech_recognition" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="hear_sound" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="hear_sound_subtitle" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="live_subtitles_full_screen" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="live_subtitles" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_sound_recorder" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_smarthome" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">long_press_power_key</action>
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="mi_pay" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="au_pay" regionType="global" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="google_pay" regionType="global" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_QAW_wallet" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">double_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="change_brightness" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">knock_long_press_horizontal_slid</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_global_power_guide" regionType="global" regions="">
+        <action type="other_shortcut_show_for_function">long_press_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_camera_and_take_photo" regionType="all" regions="">
+        <action type="other_shortcut_show_for_function">long_press_camera_key</action>
+        <action type="other_shortcut_show_for_function">double_click_volume_down</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_sos" regionType="all" regions="">
+        <action type="other_shortcut_show_for_function">five_click_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_xiaoai_guide" regionType="cn" regions="">
+        <action type="other_shortcut_show_for_function">long_press_power_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_ai_memory" regionType="cn" regions="">
+        <action type="gesture_shortcut_show_for_function">three_gesture_up</action>
+    </FunctionInfo>
+    <FunctionInfo function="power_off_or_reboot" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_function">long_press_power_key</action>
+        <action type="gesture_shortcut_show_for_function">key_combination_power_volume_up</action>
+    </FunctionInfo>
+    <FunctionInfo function="switch_berserk_mode" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="switch_eye_protection_mode" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_xiaoai_memorize" regionType="cn" regions="">
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="launch_mi_creation" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="quick_launch_app" regionType="all" regions="">
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+    </FunctionInfo>
+    <FunctionInfo function="none" regionType="all" regions="">
+        <action type="gesture_shortcut_show_for_action">back_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">back_triple_tap</action>
+        <action type="gesture_shortcut_show_for_action">fingerprint_double_tap</action>
+        <action type="gesture_shortcut_show_for_action">knock_gesture_v</action>
+        <action type="key_shortcut_show_for_action">long_press_home_key</action>
+        <action type="key_shortcut_show_for_action">long_press_back_key</action>
+        <action type="key_shortcut_show_for_action">long_press_menu_key</action>
+        <action type="key_shortcut_show_for_action">long_press_shortcut_key</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_home</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_menu</action>
+        <action type="key_shortcut_show_for_action">key_combination_power_back</action>
+    </FunctionInfo>
+</ShortcutFunctions>
