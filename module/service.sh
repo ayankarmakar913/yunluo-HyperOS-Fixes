@@ -4,8 +4,6 @@ GSA_PKG="com.google.android.googlequicksearchbox"
 GSA_VIS="com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService"
 XIAOAI_VIS="com.miui.voiceassist/com.xiaomi.voiceassistant.AssistInteractionService"
 GMS_PKG="com.google.android.gms"
-BT_TILE_PKG="io.github.yunluo.btbigtile"
-BT_TILE_APK="$MODDIR/apk/YunluoBtBigTile.apk"
 
 wait_for_boot_and_unlock() {
   count=0
@@ -22,6 +20,40 @@ wait_for_boot_and_unlock() {
       sleep 5
     fi
   done
+}
+
+cleanup_legacy_snapshot_blur() {
+  _rp=""
+  for _p in resetprop /data/adb/ksu/bin/resetprop /data/adb/ap/bin/resetprop /data/adb/magisk/resetprop /debug_ramdisk/resetprop; do
+    if command -v "$_p" >/dev/null 2>&1 || [ -x "$_p" ]; then
+      _rp="$_p"
+      break
+    fi
+  done
+  if [ -n "$_rp" ]; then
+    for _k in \
+      debug.sysui.screenshot_blur \
+      debug.sysui.screenshot_blur.policy \
+      debug.sysui.screenshot_blur.scale \
+      debug.sysui.screenshot_blur.ratio \
+      debug.sysui.screenshot_blur.capture_in_bg \
+      debug.sysui.screenshot_blur.engine \
+      debug.sysui.screenshot_blur.qs_live \
+      debug.yunluo.snapshot_blur.policy \
+      debug.yunluo.snapshot_blur.scale \
+      debug.yunluo.snapshot_blur.ratio \
+      debug.yunluo.snapshot_blur.capture_in_bg \
+      debug.yunluo.snapshot_blur.engine \
+      debug.yunluo.snapshot_blur.qs_live \
+      debug.yunluo.snapshot_blur.dim \
+      debug.yunluo.snapshot_blur.sat \
+      debug.yunluo.snapshot_blur.bright \
+      debug.yunluo.snapshot_blur.contrast; do
+      "$_rp" --delete "$_k" >/dev/null 2>&1 || true
+    done
+  fi
+  settings delete secure yunluo_qs_live_blur >/dev/null 2>&1 || true
+  rm -rf /data/adb/yunluo-snapshot-blur /data/adb/yunluo_snapshot_blur 2>/dev/null || true
 }
 
 init_cts_settings_once() {
@@ -128,7 +160,6 @@ exempt_gsa_from_freezer() {
 enable_quick_share_components() {
   pm path "$GMS_PKG" >/dev/null 2>&1 || return 0
 
-  # Core GMS Quick Share / Nearby Sharing components disabled when cn.google.services was present
   for comp in \
     ".nearby.sharing.ReceiveSurfaceService" \
     ".nearby.sharing.DirectShareService" \
@@ -146,13 +177,6 @@ enable_quick_share_components() {
   do
     pm enable --user 0 "${GMS_PKG}/${comp}" >/dev/null 2>&1 || true
   done
-}
-
-ensure_bt_bigtile_installed() {
-  [ -f "$BT_TILE_APK" ] || return 0
-  if ! pm path "$BT_TILE_PKG" >/dev/null 2>&1; then
-    pm install -r -d "$BT_TILE_APK" >/dev/null 2>&1 || true
-  fi
 }
 
 sync_aosp_package_installer() {
@@ -190,11 +214,91 @@ sync_aosp_package_installer() {
   fi
 }
 
+ensure_unified_lsposed_apk() {
+  [ -r "$MODDIR/a2dp_common.sh" ] || return 0
+  ( MODDIR="$MODDIR"; . "$MODDIR/a2dp_common.sh"; ensure_hook_apk "$MODDIR" ) || true
+}
+
+# Early A2DP native patch + daemon + wrapper in isolated subshell (runs ASAP once apexd mounts /apex/com.android.bt)
+a2dp_service_main() {
+  [ -r "$MODDIR/a2dp_common.sh" ] || return 0
+  . "$MODDIR/a2dp_common.sh"
+
+  mkdir -p /data/adb 2>/dev/null || true
+  cat <<'EOF' > /data/adb/a2dp-sink-yunluo
+#!/system/bin/sh
+if [ -f /data/adb/modules/yunluo_hyperos_fixes/update ] && [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
+    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
+elif [ -f /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh ]; then
+    exec /system/bin/sh /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh "$@"
+elif [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
+    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
+fi
+echo "yunluo_hyperos_fixes A2DP handler not found." >&2
+exit 1
+EOF
+  chmod 0755 /data/adb/a2dp-sink-yunluo 2>/dev/null || true
+
+  _mode=$(current_mode)
+
+  _i=0
+  while [ "$_i" -lt 20 ]; do
+    [ -f "$BT_JNI" ] && break
+    sleep 1
+    _i=$((_i + 1))
+  done
+  ensure_native_bt_patch "$_mode" || log "WARNING: initial ensure_native_bt_patch failed"
+
+  _i=0
+  while [ "$_i" -lt 30 ]; do
+    [ "$($ANDROID_GETPROP sys.boot_completed 2>/dev/null)" = "1" ] && break
+    sleep 2
+    _i=$((_i + 1))
+  done
+
+  _i=0
+  while [ "$_i" -lt 10 ]; do
+    "$ANDROID_CMD" overlay list --user 0 "$OVERLAY_TARGET" >/dev/null 2>&1 && break
+    sleep 2
+    _i=$((_i + 1))
+  done
+
+  case "$_mode" in
+    source) set_source_props ;;
+    concurrent) set_concurrent_props ;;
+    *) set_sink_props ;;
+  esac
+
+  ensure_native_bt_patch "$_mode" || true
+
+  if [ "$_mode" = "sink" ] || [ "$_mode" = "concurrent" ]; then
+    _r=0
+    while [ "$_r" -lt 3 ]; do
+      ensure_audio_focus_overlay && break
+      sleep 2
+      _r=$((_r + 1))
+    done
+  fi
+
+  sleep 3
+  if bt_state_is ON; then
+    if ! _states_ok "$_mode" || ! bt_uses_patched_jni "$_mode"; then
+      log "WARNING: BT boot state/patch mismatch for $_mode; restarting Bluetooth"
+      restart_bluetooth "$_mode" || true
+    fi
+  fi
+
+  sync_helper_flags || true
+  sync_global_state 0 || true
+  start_helper_daemon || true
+}
+
 main() {
   wait_for_boot_and_unlock || return 1
   sleep 5
+  cleanup_legacy_snapshot_blur
   init_cts_settings_once
-  ensure_bt_bigtile_installed
+  ensure_unified_lsposed_apk
   sync_aosp_package_installer
   enable_quick_share_components
   exempt_gsa_from_freezer
@@ -207,4 +311,5 @@ main() {
   sync_voice_interaction_service
 }
 
+( a2dp_service_main ) >/dev/null 2>&1 &
 ( main ) >/dev/null 2>&1 &

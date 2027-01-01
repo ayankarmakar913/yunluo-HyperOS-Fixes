@@ -56,7 +56,16 @@ d8 --min-api 27 --output "$BUILD_DIR/dex_patcher" \
 cp "$BUILD_DIR/dex_fix/classes.dex" "$STAGE_DIR/bin/fix_payload.dex"
 cp "$BUILD_DIR/dex_patcher/classes.dex" "$STAGE_DIR/bin/patcher.dex"
 
-# --- 2. Build 4 RRO overlay APKs (or fall back to prebuilt/) ---
+# --- 2. Bundle A2DP helper DEX ---
+if [ -f "$PREBUILT_DIR/bin/A2dpSinkHelper.dex" ]; then
+    echo "- Bundling A2dpSinkHelper.dex from prebuilt/bin/..."
+    cp -a "$PREBUILT_DIR/bin/A2dpSinkHelper.dex" "$STAGE_DIR/bin/A2dpSinkHelper.dex"
+else
+    echo "ERROR: missing prebuilt/bin/A2dpSinkHelper.dex" >&2
+    exit 1
+fi
+
+# --- 3. Build 4 RRO overlay APKs (or fall back to prebuilt/) ---
 build_overlay() {
     local name="$1"
     local use_ext="$2"
@@ -104,23 +113,24 @@ else
     exit 1
 fi
 
-# --- 3. Build Bluetooth Big Tile LSPosed APK (or fall back to prebuilt/) ---
-BT_DIR="$ROOT_DIR/components/bt-bigtile"
+# --- 4. Build single unified LSPosed APK (or fall back to prebuilt/) ---
+UNI_DIR="$ROOT_DIR/components/unified-lsposed"
 if [ -f "$FRAMEWORK_RES" ] && command -v aapt2 >/dev/null 2>&1 && command -v apksigner >/dev/null 2>&1; then
-    echo "- Compiling YunluoBtBigTile LSPosed APK from source..."
-    FRAMEWORK_RES="$FRAMEWORK_RES" sh "$BT_DIR/build_apk.sh" "$STAGE_DIR/apk/YunluoBtBigTile.apk"
-elif [ -f "$PREBUILT_DIR/apk/YunluoBtBigTile.apk" ]; then
-    echo "! Framework APK unavailable; using prebuilt YunluoBtBigTile.apk from prebuilt/apk/."
-    cp -a "$PREBUILT_DIR/apk/YunluoBtBigTile.apk" "$STAGE_DIR/apk/YunluoBtBigTile.apk"
+    echo "- Compiling unified YunluoHyperOSFixes.apk from source..."
+    FRAMEWORK_RES="$FRAMEWORK_RES" sh "$UNI_DIR/build_apk.sh" "$STAGE_DIR/apk/YunluoHyperOSFixes.apk"
+elif [ -f "$PREBUILT_DIR/apk/YunluoHyperOSFixes.apk" ]; then
+    echo "! Framework APK unavailable; using prebuilt YunluoHyperOSFixes.apk from prebuilt/apk/."
+    cp -a "$PREBUILT_DIR/apk/YunluoHyperOSFixes.apk" "$STAGE_DIR/apk/YunluoHyperOSFixes.apk"
 else
-    echo "ERROR: Neither $FRAMEWORK_RES nor prebuilt/apk/YunluoBtBigTile.apk is available." >&2
+    echo "ERROR: Neither $FRAMEWORK_RES nor prebuilt/apk/YunluoHyperOSFixes.apk is available." >&2
     exit 1
 fi
 
-# --- 4. Permissions & packaging ---
+# --- 5. Permissions & packaging ---
 chmod 0755 "$STAGE_DIR/customize.sh" "$STAGE_DIR/post-fs-data.sh" \
            "$STAGE_DIR/service.sh" "$STAGE_DIR/action.sh" \
-           "$STAGE_DIR/common.sh" "$STAGE_DIR/uninstall.sh" \
+           "$STAGE_DIR/common.sh" "$STAGE_DIR/a2dp_common.sh" \
+           "$STAGE_DIR/a2dp_action.sh" "$STAGE_DIR/uninstall.sh" \
            "$STAGE_DIR/META-INF/com/google/android/update-binary"
 chmod 0644 "$STAGE_DIR/module.prop" \
            "$STAGE_DIR/META-INF/com/google/android/updater-script" \

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Yunluo Snapshot Blur</string>
+    <string name="xposed_description">Automatically replaces live blur in Control Center &amp; Notification Shade with tuned static snapshot blur when Advanced textures is OFF, and switches seamlessly to untouched live blur when Advanced textures is ON (no SystemUI restart).</string>
+</resources>

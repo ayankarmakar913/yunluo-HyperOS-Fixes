@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">A2DP Settings Hook</string>
+    <string name="xposed_desc">Adds Bluetooth modes (Output/Input/Dual) and Always discoverable toggle to Settings &gt; Bluetooth &gt; Additional settings</string>
+</resources>

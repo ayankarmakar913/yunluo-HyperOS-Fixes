@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.0
+
+- **Single Magisk/KSU/APatch module + single unified LSPosed APK (`io.github.yunluo.hyperosfixes` v1.2.0, `versionCode=120`):**
+  - Combined **Bluetooth Big Tile** (`com.android.systemui`), **Yunluo Snapshot Blur v3.1.0** (`com.android.systemui`, `mode=auto_adv_textures`), and **A2DP Settings Hook v1.0.2** (`com.android.settings`) into one bundled APK (`apk/YunluoHyperOSFixes.apk`).
+  - Automatically enables and sets scope (`com.android.systemui/0`, `com.android.settings/0`) via `/data/adb/lspd/cli` when present, and removes superseded standalone APKs (`io.github.yunluo.btbigtile`, `io.github.yunluo.snapshotblur`, `com.ayankarmakar913.a2dpsettingshook`) after verifying the unified APK is installed.
+- Merged **A2DP Sink/Source/Dual Switcher** (`a2dp_sink_yunluo` HyperOS 4 v2.3.0):
+  - Isolated helpers in `a2dp_common.sh` and CLI handler in `a2dp_action.sh` with `/data/adb/a2dp-sink-yunluo` wrapper pointing to `yunluo_hyperos_fixes/a2dp_action.sh`.
+  - Preserves fresh-install default `Output` (`source`, Always discoverable OFF) and keeps existing `/data/adb/a2dp_sink_yunluo.*` markers on upgrades.
+  - Runs `libbluetooth_jni.so` bind-mount patching and `A2dpHelperMain` daemon in an isolated background subshell in `service.sh` so nothing blocks or fights with other fixes.
+  - Full cleanup in `uninstall.sh` (daemon, `A2dpSinkFocus` overlay, JNI unmounts/files, props, `Settings.Global` IPC keys, and wrapper).
+- Merged **Yunluo Snapshot Blur v3.1.0** migration & cleanup:
+  - Removes stale v2.x `debug.sysui.screenshot_blur*` / `debug.yunluo.snapshot_blur*` props, `Settings.Secure` `yunluo_qs_live_blur`, `/data/adb/yunluo-snapshot-blur`, and `/data/adb/yunluo_snapshot_blur/`.
+  - Auto-switches between static snapshot blur (Advanced textures OFF) and untouched live blur (Advanced textures ON) with zero SystemUI restart.
+- Updated `action.sh` to show combined status for all components and delegate A2DP control subcommands (`on|off|sink|source|concurrent|set-mode|searchable|autopair|restart|diag|toggle`) to `a2dp_action.sh`.
+
 ## v1.1.0
 
 - Merged **HyperOS to AOSP Package Installer** (`hyperos-aosp-packageinstaller` v1.0.0):
