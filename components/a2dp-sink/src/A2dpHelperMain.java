@@ -67,6 +67,7 @@ public class A2dpHelperMain {
 
     private static final File GUARD_LOCKS_FILE = new File("/data/adb/a2dp_sink_yunluo.guard_locks");
     private static final File CONNECTED_FILE = new File("/data/local/tmp/a2dp_sink_yunluo.connected");
+    private static final File WAKE_FIFO = new File("/data/local/tmp/a2dp_sink_yunluo.wake");
 
     private static final String GLOBAL_MODE = "a2dp_sink_yunluo_mode";
     private static final String GLOBAL_SEARCHABLE = "a2dp_sink_yunluo_searchable";
@@ -77,7 +78,7 @@ public class A2dpHelperMain {
     private static final Object sSettingsCmdLock = new Object();
     private static volatile boolean sSettingsObserverActive = false;
     private static volatile boolean sSettingsIpcStarted = false;
-    private static volatile boolean sDirectGlobalFailed = false;
+    private static volatile boolean sDirectGlobalFailed = true;
     private static volatile long sLastCmdPollMs = 0L;
     private static volatile ContentObserver sSettingsCmdObserver = null;
     private static final ExecutorService sCmdExecutor = Executors.newSingleThreadExecutor();
@@ -102,6 +103,8 @@ public class A2dpHelperMain {
     private static volatile int sZeroConnWithStaleFocusCount = 0;
 
     private static final Object sGuardWakeLock = new Object();
+    private static boolean sWakePending = false;
+    private static volatile boolean sWakeListenerStarted = false;
     private static final Object sLockStoreSync = new Object();
     private static final Map<String, Integer> sGuardLocks = new HashMap<String, Integer>();
     private static volatile boolean sLocksLoaded = false;
@@ -111,8 +114,10 @@ public class A2dpHelperMain {
 
     private static final Pattern CONN_CHANGE_PATTERN = Pattern.compile("Connection state changed:\\s*([A-Za-z0-9_]+)->([A-Za-z0-9_]+)");
     private static final Pattern LOG_MAC_PATTERN = Pattern.compile("([0-9A-Za-z*]{2}(?::[0-9A-Za-z*]{2}){5})");
+    private static final Pattern VARIANT_PATTERN = Pattern.compile("variant\\s*[=:]\\s*(\\d+)", Pattern.CASE_INSENSITIVE);
     private static final Map<String, Long> sChimeDebounce = new ConcurrentHashMap<String, Long>();
     private static final ExecutorService sChimeExecutor = Executors.newSingleThreadExecutor();
+    private static final ExecutorService sPairExecutor = Executors.newSingleThreadExecutor();
     private static volatile Method sPlayChimeMethod = null;
 
     private static void log(String msg) {
@@ -783,6 +788,19 @@ public class A2dpHelperMain {
         }
     }
 
+    private static void resetStaleSinkFocusForSourceStartup() {
+        synchronized (sFocusResetLock) {
+            boolean stale = hasStaleBtSinkAudioFocus();
+            log("source startup: stale sink audio focus check (stale=" + stale + ")");
+            if (!stale) {
+                return;
+            }
+            sLastFocusResetMs = System.currentTimeMillis();
+            sZeroConnWithStaleFocusCount = 0;
+            pulseClearBtAudioFocus();
+        }
+    }
+
     private static void loadGuardLocksIfNeeded() {
         synchronized (sLockStoreSync) {
             if (sLocksLoaded) return;
@@ -1169,17 +1187,56 @@ public class A2dpHelperMain {
 
     private static void wakeGuardLoop() {
         synchronized (sGuardWakeLock) {
+            sWakePending = true;
             sGuardWakeLock.notifyAll();
         }
     }
 
     private static void waitGuardLoop(long ms) {
         synchronized (sGuardWakeLock) {
+            if (sWakePending) {
+                sWakePending = false;
+                return;
+            }
             try {
                 sGuardWakeLock.wait(ms);
             } catch (InterruptedException ignored) {
             }
+            sWakePending = false;
         }
+    }
+
+    private static void startWakeListener() {
+        if (sWakeListenerStarted) return;
+        sWakeListenerStarted = true;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (true) {
+                    java.io.RandomAccessFile raf = null;
+                    try {
+                        if (!WAKE_FIFO.exists()) {
+                            Thread.sleep(2000L);
+                            continue;
+                        }
+                        raf = new java.io.RandomAccessFile(WAKE_FIFO, "rw");
+                        while (WAKE_FIFO.exists()) {
+                            int b = raf.read();
+                            if (b < 0) break;
+                            wakeGuardLoop();
+                        }
+                    } catch (Throwable ignored) {
+                    } finally {
+                        if (raf != null) {
+                            try { raf.close(); } catch (Throwable ignored) {}
+                        }
+                    }
+                    try { Thread.sleep(1000L); } catch (InterruptedException ignored) {}
+                }
+            }
+        }, "helper-wake-listener");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static String normalizeConnState(String state) {
@@ -1191,8 +1248,8 @@ public class A2dpHelperMain {
         return s;
     }
 
-    private static void playConcurrentChime(boolean isConnect, String mac) {
-        log((isConnect ? "connect" : "disconnect") + " chime (concurrent) for " + mac);
+    private static void playChimeForMode(boolean isConnect, String mac, String modeLabel) {
+        log((isConnect ? "connect" : "disconnect") + " chime (" + modeLabel + ") for " + mac);
         try {
             Method m = sPlayChimeMethod;
             if (m == null) {
@@ -1202,11 +1259,11 @@ public class A2dpHelperMain {
             }
             m.invoke(null, Boolean.valueOf(isConnect));
         } catch (Throwable t) {
-            log("playConcurrentChime error: " + unwrap(t));
+            log("playChimeForMode error: " + unwrap(t));
         }
     }
 
-    private static void maybePlayConcurrentChime(String line) {
+    private static void maybePlaySinkChime(String line, final String modeLabel) {
         if (!line.contains("A2dpSinkStateMachine") || !line.contains("Connection state changed:")) {
             return;
         }
@@ -1234,12 +1291,48 @@ public class A2dpHelperMain {
         sChimeExecutor.submit(new Runnable() {
             @Override
             public void run() {
-                playConcurrentChime(isConnect, mac);
+                playChimeForMode(isConnect, mac, modeLabel);
             }
         });
     }
 
-    private static void startBtEventLogWatcher(final File sinkFlag, final File concurrentFlag, final File sourceFlag) {
+    private static void maybeAutoConfirmPairing(String line, final File sinkFlag, final File searchableFlag) {
+        if (!line.contains("BluetoothBondStateMachine") || !line.contains("ACTION_PAIRING_REQUEST")) {
+            return;
+        }
+        Matcher mm = LOG_MAC_PATTERN.matcher(line);
+        if (!mm.find()) return;
+        final String mac = mm.group(1).toUpperCase(Locale.US);
+        Matcher vm = VARIANT_PATTERN.matcher(line);
+        int variant = -1;
+        if (vm.find()) {
+            try { variant = Integer.parseInt(vm.group(1)); } catch (Throwable ignored) {}
+        }
+        log("pairing request from " + mac + " variant=" + variant);
+        sPairExecutor.submit(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Thread.sleep(150L);
+                    if (sinkFlag == null || !sinkFlag.exists()
+                            || searchableFlag == null || !searchableFlag.exists()) {
+                        return;
+                    }
+                    Object adapter = getAdapter();
+                    if (adapter == null) return;
+                    Object dev = adapter.getClass().getMethod("getRemoteDevice", String.class).invoke(adapter, mac);
+                    if (dev == null) return;
+                    Object res = dev.getClass().getMethod("setPairingConfirmation", boolean.class).invoke(dev, Boolean.TRUE);
+                    log("auto-pair confirmed " + mac + " -> " + res);
+                } catch (Throwable t) {
+                    log("auto-pair failed for " + mac + ": " + unwrap(t));
+                }
+            }
+        });
+    }
+
+    private static void startBtEventLogWatcher(final File sinkFlag, final File searchableFlag,
+            final File concurrentFlag, final File sourceFlag) {
         Thread t = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -1256,11 +1349,24 @@ public class A2dpHelperMain {
                                 "HeadsetStateMachine:D",
                                 "A2dpService:D",
                                 "HeadsetService:D",
-                                "A2dpSinkService:D")
+                                "A2dpSinkService:D",
+                                "BluetoothBondStateMachine:I")
                                 .redirectErrorStream(true).start();
                         BufferedReader br = new BufferedReader(new InputStreamReader(p.getInputStream()));
                         String line;
                         while ((line = br.readLine()) != null) {
+                            boolean isSink = (sinkFlag != null && sinkFlag.exists());
+                            boolean isConc = (concurrentFlag != null && concurrentFlag.exists());
+                            boolean isSrc = (sourceFlag != null && sourceFlag.exists());
+
+                            if (isSink && !isSrc && !isConc
+                                    && searchableFlag != null && searchableFlag.exists()
+                                    && line.contains("BluetoothBondStateMachine")
+                                    && line.contains("ACTION_PAIRING_REQUEST")) {
+                                maybeAutoConfirmPairing(line, sinkFlag, searchableFlag);
+                                continue;
+                            }
+
                             String up = line.toUpperCase(Locale.US);
                             boolean isConnEvent = up.contains("CONNECTION STATE CHANGED")
                                     || up.contains("PROCESSCONNECTIONEVENT")
@@ -1272,19 +1378,19 @@ public class A2dpHelperMain {
 
                             wakeGuardLoop();
 
-                            boolean isSink = (sinkFlag != null && sinkFlag.exists());
-                            boolean isConc = (concurrentFlag != null && concurrentFlag.exists());
-                            boolean isSrc = (sourceFlag != null && sourceFlag.exists());
-                            if (!isSrc && isConc && !isSink
+                            if (!isSrc && (isSink || isConc)
                                     && (System.currentTimeMillis() - watcherStartMs) >= 350L) {
-                                maybePlayConcurrentChime(line);
+                                maybePlaySinkChime(line, isConc ? "concurrent" : "sink");
                             }
                             if (!isSrc && (isSink || isConc)
                                     && line.contains("A2dpSinkStateMachine")
                                     && up.contains("->DISCONNECTED")) {
                                 try { Thread.sleep(250); } catch (InterruptedException ignored) {}
-                                maybeResetStaleSinkFocus(true);
-                                wakeGuardLoop();
+                                if ((sinkFlag != null && sinkFlag.exists())
+                                        || (concurrentFlag != null && concurrentFlag.exists())) {
+                                    maybeResetStaleSinkFocus(true);
+                                    wakeGuardLoop();
+                                }
                             }
                         }
                     } catch (Throwable err) {
@@ -1314,40 +1420,66 @@ public class A2dpHelperMain {
                 + ", concurrent=" + (concurrentFlag != null && concurrentFlag.exists())
                 + ", source=" + (sourceFlag != null && sourceFlag.exists())
                 + ", searchable=" + (searchableFlag != null && searchableFlag.exists()) + ")");
-        startBtEventLogWatcher(sinkFlag, concurrentFlag, sourceFlag);
+        startWakeListener();
+        startBtEventLogWatcher(sinkFlag, searchableFlag, concurrentFlag, sourceFlag);
 
-        boolean wasConcurrentSearchable = false;
+        String lastMode = detectFlagMode(sinkFlag, concurrentFlag, sourceFlag);
+        boolean lastSearchable = false;
         boolean didStartupScanModeReset = false;
         boolean didStartupFocusCheck = false;
         long lastFocusPollMs = 0L;
 
         while (true) {
             boolean isConc = concurrentFlag != null && concurrentFlag.exists();
-            try {
-                boolean isSink = sinkFlag != null && sinkFlag.exists();
-                boolean isSrc = sourceFlag != null && sourceFlag.exists();
-                boolean isSearch = searchableFlag != null && searchableFlag.exists();
-                String mode = isSrc ? "source" : (isConc ? "concurrent" : (isSink ? "sink" : ""));
-                long now = System.currentTimeMillis();
+            boolean isSink = sinkFlag != null && sinkFlag.exists();
+            boolean isSrc = sourceFlag != null && sourceFlag.exists();
+            boolean isSearch = searchableFlag != null && searchableFlag.exists();
+            String mode = isSrc ? "source" : (isConc ? "concurrent" : (isSink ? "sink" : ""));
 
+            if (!mode.equals(lastMode)) {
+                lastMode = mode;
+                lastSearchable = false;
+                didStartupScanModeReset = false;
+                didStartupFocusCheck = false;
+                lastFocusPollMs = 0L;
+                sConcurrentOwner = OWNER_NONE;
+                sActiveSourceOwnerAddr = null;
+                synchronized (sProxyLock) {
+                    clearProxies();
+                }
+                if (!mode.isEmpty()) {
+                    log("mode reloaded -> " + mode + " (searchable=" + isSearch + ")");
+                }
+            }
+
+            if (mode.isEmpty()) {
+                // Paused during mode switch / BT restart: stay alive without poking Bluetooth Binder.
+                writeConnectedSummary("none");
+                waitGuardLoop(150L);
+                continue;
+            }
+
+            try {
+                long now = System.currentTimeMillis();
                 Object adapter = getAdapter();
                 boolean btOn = isBtEnabled(adapter);
 
                 if (btOn) {
-                    if (isConc) {
-                        int sm = getScanMode();
-                        if (isSearch) {
-                            if (sm != 23) {
-                                boolean ok = setScanMode(23);
-                                log("concurrent always-searchable scanmode=23 (was " + sm + ", ok=" + ok + ")");
+                    if (isConc || isSink) {
+                        if (isConc || !didStartupScanModeReset || isSearch != lastSearchable) {
+                            int sm = getScanMode();
+                            if (isSearch) {
+                                if (sm != 23) {
+                                    boolean ok = setScanMode(23);
+                                    log(mode + " always-searchable scanmode=23 (was " + sm + ", ok=" + ok + ")");
+                                }
+                            } else if (lastSearchable || !didStartupScanModeReset) {
+                                if (sm == 23) {
+                                    boolean ok = setScanMode(21);
+                                    log(mode + " always-searchable off -> scanmode=21 (ok=" + ok + ")");
+                                }
                             }
-                            wasConcurrentSearchable = true;
-                        } else if (wasConcurrentSearchable || !didStartupScanModeReset) {
-                            if (sm == 23) {
-                                boolean ok = setScanMode(21);
-                                log("concurrent always-searchable off -> scanmode=21 (ok=" + ok + ")");
-                            }
-                            wasConcurrentSearchable = false;
+                            lastSearchable = isSearch;
                             didStartupScanModeReset = true;
                         }
                     } else if (isSrc) {
@@ -1359,31 +1491,34 @@ public class A2dpHelperMain {
                             }
                             didStartupScanModeReset = true;
                         }
-                    } else {
-                        didStartupScanModeReset = false;
-                        wasConcurrentSearchable = false;
                     }
 
-                    if (!mode.isEmpty()) {
-                        enforceModeIsolation(mode);
-                    }
+                    enforceModeIsolation(mode);
 
                     if (isSink || isConc) {
                         if (!didStartupFocusCheck) {
                             didStartupFocusCheck = true;
+                            lastFocusPollMs = now;
                             maybeResetStaleSinkFocus(false);
                         } else if ((now - lastFocusPollMs) >= 4000L) {
                             lastFocusPollMs = now;
                             maybeResetStaleSinkFocus(false);
                         }
-                    } else {
-                        didStartupFocusCheck = false;
+                    } else if (isSrc) {
+                        if (!didStartupFocusCheck) {
+                            didStartupFocusCheck = true;
+                            resetStaleSinkFocusForSourceStartup();
+                        }
                     }
                 } else {
                     didStartupScanModeReset = false;
                     didStartupFocusCheck = false;
+                    lastSearchable = false;
                     sConcurrentOwner = OWNER_NONE;
                     sActiveSourceOwnerAddr = null;
+                    synchronized (sProxyLock) {
+                        clearProxies();
+                    }
                     writeConnectedSummary("none");
                 }
             } catch (Throwable t) {
@@ -1468,6 +1603,20 @@ public class A2dpHelperMain {
     }
 
     private static void spawnDetachedWrapper(final String arg1, final String arg2) {
+        String core = "/data/adb/modules/yunluo_hyperos_fixes/bin/a2dp-core";
+        if (new File(core).canExecute()) {
+            try {
+                List<String> cmd = new ArrayList<String>();
+                cmd.add(core);
+                cmd.add("--detach");
+                cmd.add(arg1);
+                if (arg2 != null && !arg2.isEmpty()) cmd.add(arg2);
+                new ProcessBuilder(cmd).redirectErrorStream(true).start().waitFor(3, TimeUnit.SECONDS);
+                return;
+            } catch (Throwable t) {
+                log("spawnDetachedWrapper native error (" + arg1 + " " + arg2 + "): " + t);
+            }
+        }
         String inner = (arg2 == null || arg2.isEmpty())
                 ? ("/system/bin/sh " + WRAPPER_PATH + " " + arg1)
                 : ("/system/bin/sh " + WRAPPER_PATH + " " + arg1 + " " + arg2);
@@ -1628,19 +1777,8 @@ public class A2dpHelperMain {
 
         ensureMainLooperAndContext();
         startSettingsIpcBridge(sinkFlag, searchFlag, concFlag, srcFlag);
-
-        if (sinkFlag.exists()) {
-            Thread guardThread = new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    runGuardLoop(sinkFlag, searchFlag, concFlag, srcFlag);
-                }
-            }, "helper-guards");
-            guardThread.setDaemon(true);
-            guardThread.start();
-            A2dpSinkHelper.main(new String[]{"daemon", sinkFlag.getPath(), searchFlag.getPath()});
-        } else {
-            runGuardLoop(sinkFlag, searchFlag, concFlag, srcFlag);
-        }
+        // Unified guard loop handles source, sink, and concurrent modes (chimes + auto-pair included)
+        // so this JVM stays alive across mode switches with zero cold-start respawn latency.
+        runGuardLoop(sinkFlag, searchFlag, concFlag, srcFlag);
     }
 }

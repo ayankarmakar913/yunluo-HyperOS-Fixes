@@ -5,6 +5,9 @@ MODDIR="${0%/*}"
 
 case "${1:-}" in
   on|enable|sink|off|disable|source|concurrent|both|dual|set-mode|searchable|autopair|discoverable|pair|restart|reload|reset|diag|debug|logs|toggle)
+    if [ -x "$MODDIR/bin/a2dp-core" ]; then
+      exec "$MODDIR/bin/a2dp-core" "$@"
+    fi
     exec /system/bin/sh "$MODDIR/a2dp_action.sh" "$@"
     ;;
 esac

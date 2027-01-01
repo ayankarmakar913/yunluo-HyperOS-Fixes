@@ -24,16 +24,9 @@ if [ -r "$MODDIR/common.sh" ]; then
     fi
 fi
 
-# 2. A2DP Sink/Source saved role properties (isolated subshell before system_server & BT start)
-if [ -r "$MODDIR/a2dp_common.sh" ]; then
-    (
-        . "$MODDIR/a2dp_common.sh"
-        case "$(current_mode)" in
-            source) set_source_props no_overlay ;;
-            concurrent) set_concurrent_props no_overlay ;;
-            *) set_sink_props no_overlay ;;
-        esac
-    )
+# 2. A2DP Sink/Source saved role properties (native C core before system_server & BT start)
+if [ -x "$MODDIR/bin/a2dp-core" ]; then
+    MODDIR="$MODDIR" "$MODDIR/bin/a2dp-core" post-fs-data
 fi
 
 exit 0

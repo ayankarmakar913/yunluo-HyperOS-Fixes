@@ -56,12 +56,35 @@ d8 --min-api 27 --output "$BUILD_DIR/dex_patcher" \
 cp "$BUILD_DIR/dex_fix/classes.dex" "$STAGE_DIR/bin/fix_payload.dex"
 cp "$BUILD_DIR/dex_patcher/classes.dex" "$STAGE_DIR/bin/patcher.dex"
 
-# --- 2. Bundle A2DP helper DEX ---
+# --- 2. Bundle A2DP helper DEX & native ARM64 a2dp-core binary ---
 if [ -f "$PREBUILT_DIR/bin/A2dpSinkHelper.dex" ]; then
     echo "- Bundling A2dpSinkHelper.dex from prebuilt/bin/..."
     cp -a "$PREBUILT_DIR/bin/A2dpSinkHelper.dex" "$STAGE_DIR/bin/A2dpSinkHelper.dex"
 else
     echo "ERROR: missing prebuilt/bin/A2dpSinkHelper.dex" >&2
+    exit 1
+fi
+
+A2DP_NATIVE_SRC="$ROOT_DIR/components/a2dp-sink/native/a2dp-core.c"
+if command -v aarch64-linux-android-clang >/dev/null 2>&1 && [ -f "$A2DP_NATIVE_SRC" ]; then
+    echo "- Compiling native ARM64 a2dp-core from source..."
+    aarch64-linux-android-clang -O2 -std=c11 -Wall -Wextra -Werror -fPIE -pie \
+        -Wl,-z,relro,-z,now \
+        -o "$STAGE_DIR/bin/a2dp-core" "$A2DP_NATIVE_SRC"
+    if command -v strip >/dev/null 2>&1; then
+        strip --strip-all "$STAGE_DIR/bin/a2dp-core"
+    elif command -v llvm-strip >/dev/null 2>&1; then
+        llvm-strip --strip-all "$STAGE_DIR/bin/a2dp-core"
+    fi
+    chmod 0755 "$STAGE_DIR/bin/a2dp-core"
+    cp -f "$STAGE_DIR/bin/a2dp-core" "$PREBUILT_DIR/bin/a2dp-core"
+    chmod 0755 "$PREBUILT_DIR/bin/a2dp-core"
+elif [ -f "$PREBUILT_DIR/bin/a2dp-core" ]; then
+    echo "! aarch64-linux-android-clang unavailable; using prebuilt a2dp-core from prebuilt/bin/."
+    cp -a "$PREBUILT_DIR/bin/a2dp-core" "$STAGE_DIR/bin/a2dp-core"
+    chmod 0755 "$STAGE_DIR/bin/a2dp-core"
+else
+    echo "ERROR: Neither aarch64-linux-android-clang nor prebuilt/bin/a2dp-core is available." >&2
     exit 1
 fi
 
@@ -129,8 +152,8 @@ fi
 # --- 5. Permissions & packaging ---
 chmod 0755 "$STAGE_DIR/customize.sh" "$STAGE_DIR/post-fs-data.sh" \
            "$STAGE_DIR/service.sh" "$STAGE_DIR/action.sh" \
-           "$STAGE_DIR/common.sh" "$STAGE_DIR/a2dp_common.sh" \
-           "$STAGE_DIR/a2dp_action.sh" "$STAGE_DIR/uninstall.sh" \
+           "$STAGE_DIR/common.sh" "$STAGE_DIR/a2dp_action.sh" \
+           "$STAGE_DIR/uninstall.sh" "$STAGE_DIR/bin/a2dp-core" \
            "$STAGE_DIR/META-INF/com/google/android/update-binary"
 chmod 0644 "$STAGE_DIR/module.prop" \
            "$STAGE_DIR/META-INF/com/google/android/updater-script" \

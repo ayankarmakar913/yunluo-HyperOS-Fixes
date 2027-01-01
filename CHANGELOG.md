@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0
+
+- Upgraded A2DP Sink/Source/Dual backend to **native-hybrid `a2dp-core` (ARM64 C binary)** for 2.92–3.52s mode switching:
+  - Replaced `module/a2dp_common.sh` (1,450 lines of shell) with `components/a2dp-sink/native/a2dp-core.c` and bundled `bin/a2dp-core`.
+  - Updated `A2dpHelperMain.java` / `A2dpSinkHelper.dex` with wake FIFO (`/data/local/tmp/a2dp_sink_yunluo.wake`) integration.
+  - Updated `build.sh`, `a2dp_action.sh`, `action.sh`, `customize.sh`, `post-fs-data.sh`, `service.sh`, and `uninstall.sh` for native-hybrid orchestration.
+
 ## v1.2.0
 
 - **Single Magisk/KSU/APatch module + single unified LSPosed APK (`io.github.yunluo.hyperosfixes` v1.2.0, `versionCode=120`):**

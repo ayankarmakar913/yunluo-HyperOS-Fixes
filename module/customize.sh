@@ -1,5 +1,5 @@
 #!/system/bin/sh
-ui_print "- Installing Yunluo HyperOS 4 Fixes (v1.2.0)..."
+ui_print "- Installing Yunluo HyperOS 4 Fixes (v1.3.0)..."
 ui_print "  * Backlight Fix: CcmMiuiFrameworkResOverlay + YunluoDisplayConfigOverlay + displayconfig XML"
 ui_print "  * Circle to Search: ContextualSearch overlays + feature XML + miui_shortcut_config.json"
 ui_print "  * Google Quick Share: removes cn.google.services feature & enables GMS Nearby Sharing"
@@ -10,7 +10,7 @@ ui_print "  * Unified LSPosed APK (io.github.yunluo.hyperosfixes): BT Big Tile +
 
 set_perm_recursive "$MODPATH" 0 0 0755 0644 u:object_r:system_file:s0
 set_perm_recursive "$MODPATH/system" 0 0 0755 0644 u:object_r:system_file:s0
-for _sh in post-fs-data.sh service.sh action.sh common.sh a2dp_common.sh a2dp_action.sh uninstall.sh; do
+for _sh in post-fs-data.sh service.sh action.sh common.sh a2dp_action.sh uninstall.sh bin/a2dp-core; do
   [ -f "$MODPATH/$_sh" ] && set_perm "$MODPATH/$_sh" 0 0 0755 u:object_r:system_file:s0
 done
 
@@ -171,45 +171,10 @@ else
   rm -rf "$MODPATH/system/product/priv-app/MIUIPackageInstallerVariants" 2>/dev/null || true
 fi
 
-# 4. A2DP Sink/Source fresh-install default & CLI wrapper
-A2DP_MODE_MARKER=/data/adb/a2dp_sink_yunluo.disabled
-A2DP_CONCURRENT_MARKER=/data/adb/a2dp_sink_yunluo.concurrent
-A2DP_PREV_MARKER=/data/adb/a2dp_sink_yunluo.prev_mode
-A2DP_AUTOPAIR_MARKER=/data/adb/a2dp_sink_yunluo.autopair
-A2DP_OLD_MOD=/data/adb/modules/a2dp_sink_yunluo
-
-if [ -f /apex/com.android.bt/lib64/libbluetooth_jni.so ]; then
-  if grep -qFa "return as codec_config is null" /apex/com.android.bt/lib64/libbluetooth_jni.so 2>/dev/null; then
-    ui_print "- A2DP: native codec_config guard detected (auto-patch enabled on Sink/Dual)."
-  else
-    ui_print "- A2DP: native codec_config guard absent (no native patch required)."
-  fi
+# 4. A2DP Sink/Source fresh-install default & CLI wrapper (native ARM64 core)
+if [ -x "$MODPATH/bin/a2dp-core" ]; then
+  MODDIR="$MODPATH" "$MODPATH/bin/a2dp-core" customize
 fi
-
-if [ ! -f "$A2DP_MODE_MARKER" ] && [ ! -f "$A2DP_CONCURRENT_MARKER" ] && [ ! -d "$A2DP_OLD_MOD" ]; then
-  mkdir -p /data/adb 2>/dev/null || true
-  rm -f "$A2DP_CONCURRENT_MARKER" "$A2DP_PREV_MARKER" "$A2DP_AUTOPAIR_MARKER" 2>/dev/null || true
-  : > "$A2DP_MODE_MARKER"
-  ui_print "- A2DP fresh install: default mode set to Output (Always discoverable: OFF)."
-else
-  ui_print "- A2DP upgrade detected: preserving existing mode & Always discoverable markers."
-fi
-
-mkdir -p /data/adb 2>/dev/null || true
-cat <<'EOF' > /data/adb/a2dp-sink-yunluo
-#!/system/bin/sh
-if [ -f /data/adb/modules/yunluo_hyperos_fixes/update ] && [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-elif [ -f /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-elif [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-fi
-echo "yunluo_hyperos_fixes A2DP handler not found." >&2
-exit 1
-EOF
-chmod 0755 /data/adb/a2dp-sink-yunluo 2>/dev/null || true
-ui_print "- A2DP CLI wrapper updated: /data/adb/a2dp-sink-yunluo"
 
 # 5. Clean up legacy Snapshot Blur v2.x properties, setting, and wrapper/state files
 cleanup_legacy_snapshot_blur() {
@@ -250,8 +215,8 @@ cleanup_legacy_snapshot_blur() {
 cleanup_legacy_snapshot_blur || true
 
 # 6. Install single unified LSPosed APK (BT Big Tile + Snapshot Blur v3.1.0 + A2DP Settings Hook)
-if [ -f "$MODPATH/apk/YunluoHyperOSFixes.apk" ] && [ -r "$MODPATH/a2dp_common.sh" ]; then
-  if ( MODDIR="$MODPATH"; . "$MODPATH/a2dp_common.sh"; ensure_hook_apk "$MODPATH" ); then
+if [ -f "$MODPATH/apk/YunluoHyperOSFixes.apk" ] && [ -x "$MODPATH/bin/a2dp-core" ]; then
+  if MODDIR="$MODPATH" "$MODPATH/bin/a2dp-core" ensure-hook-apk "$MODPATH"; then
     ui_print "- Unified LSPosed APK installed (io.github.yunluo.hyperosfixes v1.2.0)."
     if [ -x /data/adb/lspd/cli ]; then
       ui_print "  * Auto-enabled in Vector/LSPosed CLI with scope: com.android.systemui/0, com.android.settings/0"

@@ -215,82 +215,14 @@ sync_aosp_package_installer() {
 }
 
 ensure_unified_lsposed_apk() {
-  [ -r "$MODDIR/a2dp_common.sh" ] || return 0
-  ( MODDIR="$MODDIR"; . "$MODDIR/a2dp_common.sh"; ensure_hook_apk "$MODDIR" ) || true
+  [ -x "$MODDIR/bin/a2dp-core" ] || return 0
+  MODDIR="$MODDIR" "$MODDIR/bin/a2dp-core" ensure-hook-apk "$MODDIR" || true
 }
 
-# Early A2DP native patch + daemon + wrapper in isolated subshell (runs ASAP once apexd mounts /apex/com.android.bt)
+# Early A2DP native patch + daemon + wrapper via native ARM64 core (runs ASAP once apexd mounts /apex/com.android.bt)
 a2dp_service_main() {
-  [ -r "$MODDIR/a2dp_common.sh" ] || return 0
-  . "$MODDIR/a2dp_common.sh"
-
-  mkdir -p /data/adb 2>/dev/null || true
-  cat <<'EOF' > /data/adb/a2dp-sink-yunluo
-#!/system/bin/sh
-if [ -f /data/adb/modules/yunluo_hyperos_fixes/update ] && [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-elif [ -f /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-elif [ -f /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh ]; then
-    exec /system/bin/sh /data/adb/modules_update/yunluo_hyperos_fixes/a2dp_action.sh "$@"
-fi
-echo "yunluo_hyperos_fixes A2DP handler not found." >&2
-exit 1
-EOF
-  chmod 0755 /data/adb/a2dp-sink-yunluo 2>/dev/null || true
-
-  _mode=$(current_mode)
-
-  _i=0
-  while [ "$_i" -lt 20 ]; do
-    [ -f "$BT_JNI" ] && break
-    sleep 1
-    _i=$((_i + 1))
-  done
-  ensure_native_bt_patch "$_mode" || log "WARNING: initial ensure_native_bt_patch failed"
-
-  _i=0
-  while [ "$_i" -lt 30 ]; do
-    [ "$($ANDROID_GETPROP sys.boot_completed 2>/dev/null)" = "1" ] && break
-    sleep 2
-    _i=$((_i + 1))
-  done
-
-  _i=0
-  while [ "$_i" -lt 10 ]; do
-    "$ANDROID_CMD" overlay list --user 0 "$OVERLAY_TARGET" >/dev/null 2>&1 && break
-    sleep 2
-    _i=$((_i + 1))
-  done
-
-  case "$_mode" in
-    source) set_source_props ;;
-    concurrent) set_concurrent_props ;;
-    *) set_sink_props ;;
-  esac
-
-  ensure_native_bt_patch "$_mode" || true
-
-  if [ "$_mode" = "sink" ] || [ "$_mode" = "concurrent" ]; then
-    _r=0
-    while [ "$_r" -lt 3 ]; do
-      ensure_audio_focus_overlay && break
-      sleep 2
-      _r=$((_r + 1))
-    done
-  fi
-
-  sleep 3
-  if bt_state_is ON; then
-    if ! _states_ok "$_mode" || ! bt_uses_patched_jni "$_mode"; then
-      log "WARNING: BT boot state/patch mismatch for $_mode; restarting Bluetooth"
-      restart_bluetooth "$_mode" || true
-    fi
-  fi
-
-  sync_helper_flags || true
-  sync_global_state 0 || true
-  start_helper_daemon || true
+  [ -x "$MODDIR/bin/a2dp-core" ] || return 0
+  MODDIR="$MODDIR" "$MODDIR/bin/a2dp-core" service
 }
 
 main() {
