@@ -52,7 +52,7 @@
 #define OVERLAY_RES             "com.android.bluetooth:bool/a2dp_sink_automatically_request_audio_focus"
 
 #define HOOK_PKG                "io.github.yunluo.hyperosfixes"
-#define HOOK_VER                120
+#define HOOK_VER                140
 #define ENABLE_SOURCE_OPUS      0
 
 #define GLOBAL_MODE_KEY         "a2dp_sink_yunluo_mode"
@@ -2087,7 +2087,7 @@ static bool ensure_hook_apk(const char *moddir) {
 
     if (file_exec(LSPD_CLI)) {
         char *en[] = { LSPD_CLI, "modules", "enable", HOOK_PKG, NULL };
-        char *sc[] = { LSPD_CLI, "scope", "set", HOOK_PKG, "com.android.systemui/0", "com.android.settings/0", NULL };
+        char *sc[] = { LSPD_CLI, "scope", "set", HOOK_PKG, "com.android.systemui/0", "com.android.settings/0", "com.android.bluetooth/0", NULL };
         run_exec_capture(en, NULL, 0, 5000, false);
         run_exec_capture(sc, NULL, 0, 5000, false);
     }

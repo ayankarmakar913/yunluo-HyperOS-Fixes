@@ -1077,37 +1077,10 @@ public class A2dpHelperMain {
                 sConcurrentOwner = OWNER_NONE;
             }
 
-            String prevSourceOwner = sActiveSourceOwnerAddr;
-            String ownerSourceAddr = null;
-            if (isSinkMode || (isConcMode && sConcurrentOwner != OWNER_SINK)) {
-                if (prevSourceOwner != null && connSourcePeers.contains(prevSourceOwner)) {
-                    ownerSourceAddr = prevSourceOwner;
-                } else if (!connSourcePeers.isEmpty()) {
-                    for (Object dev : bonded) {
-                        if (dev == null) continue;
-                        String addr = getDevAddress(dev);
-                        Integer roleObj = roles.get(addr);
-                        if (roleObj != null && roleObj.intValue() == ROLE_SOURCE
-                                && connSourcePeers.contains(addr)) {
-                            ownerSourceAddr = addr;
-                            break;
-                        }
-                    }
-                    if (ownerSourceAddr == null) {
-                        ownerSourceAddr = connSourcePeers.iterator().next();
-                    }
-                }
-            }
-            if ((ownerSourceAddr == null) ? (prevSourceOwner != null) : !ownerSourceAddr.equals(prevSourceOwner)) {
-                sActiveSourceOwnerAddr = ownerSourceAddr;
-                if (isSinkMode || isConcMode) {
-                    if (ownerSourceAddr != null) {
-                        log("Single-source policy (" + mode + "): locked to " + ownerSourceAddr + " -> blocking other Source devices");
-                    } else if (prevSourceOwner != null) {
-                        log("Single-source policy (" + mode + "): source disconnected -> unlocking Source devices");
-                    }
-                }
-            }
+            // Multi-source A2DP Sink policy (Input & Dual): allow all paired Source devices
+            // (up to A2dpSinkService's Max Connected Devices = 5); A2dpSinkMultiSourceHook in
+            // com.android.bluetooth handles active-device & audio-focus handoff seamlessly.
+            sActiveSourceOwnerAddr = null;
 
             List<Object> cancelAutoDial = new ArrayList<Object>();
             for (Object dev : bonded) {
@@ -1130,23 +1103,18 @@ public class A2dpHelperMain {
                     if (role == ROLE_SOURCE) {
                         forbidDeviceProfile(ibt, sA2dpIface, PROFILE_A2DP, dev, addr);
                         forbidDeviceProfile(ibt, sHeadsetIface, PROFILE_HEADSET, dev, addr);
-                        if (ownerSourceAddr != null && !ownerSourceAddr.equals(addr)) {
-                            forbidDeviceProfile(ibt, sA2dpSinkIface, PROFILE_A2DP_SINK, dev, addr);
-                        } else {
-                            if (allowDeviceProfile(sA2dpSinkIface, PROFILE_A2DP_SINK, dev, addr)) cancelThis = true;
-                        }
+                        if (allowDeviceProfile(sA2dpSinkIface, PROFILE_A2DP_SINK, dev, addr)) cancelThis = true;
                     } else {
                         forbidDeviceProfile(ibt, sA2dpIface, PROFILE_A2DP, dev, addr);
                         forbidDeviceProfile(ibt, sHeadsetIface, PROFILE_HEADSET, dev, addr);
                     }
                 } else {
-                    // CONCURRENT mutual exclusion + single-source policy:
-                    // only one Source device at a time; multiple Sink headphones remain allowed.
+                    // CONCURRENT mutual exclusion (source XOR sink):
+                    // multiple Source devices allowed when Source owns Dual; multiple Sink headphones allowed when Sink owns Dual.
                     if (role == ROLE_SOURCE) {
                         forbidDeviceProfile(ibt, sA2dpIface, PROFILE_A2DP, dev, addr);
                         forbidDeviceProfile(ibt, sHeadsetIface, PROFILE_HEADSET, dev, addr);
-                        if (sConcurrentOwner == OWNER_SINK
-                                || (ownerSourceAddr != null && !ownerSourceAddr.equals(addr))) {
+                        if (sConcurrentOwner == OWNER_SINK) {
                             forbidDeviceProfile(ibt, sA2dpSinkIface, PROFILE_A2DP_SINK, dev, addr);
                         } else {
                             if (allowDeviceProfile(sA2dpSinkIface, PROFILE_A2DP_SINK, dev, addr)) cancelThis = true;
