@@ -3,5 +3,5 @@ name=Yunluo HyperOS 4 Fixes
 version=v1.5.0
 versionCode=106
 author=ayankarmakar913
-description=All-in-one fix module for Redmi Pad (yunluo) HyperOS 4 CN ROM: 11-bit backlight fix, Circle to Search, Quick Share, AOSP Package Installer, Vector XResources Fix, native-hybrid A2DP Output/Input/Dual switcher (a2dp-core ARM64), HD A2DP Sink codecs (LHDC V5/LDAC/aptX HD/aptX), multi-source focus switching, Dual XOR gate, and unified LSPosed APK.
+description=All-in-one fix module for Redmi Pad (yunluo) HyperOS 4 CN ROM: 11-bit backlight fix, Circle to Search, Quick Share, AOSP Package Installer, Vector XResources Fix, native-hybrid A2DP Output/Input/Dual switcher (a2dp-core ARM64), HD A2DP Sink codecs (LHDC V5/LDAC/aptX HD/aptX/SBC-XQ), multi-source focus switching, Dual XOR gate, and unified LSPosed APK.
 updateJson=https://raw.githubusercontent.com/ayankarmakar913/yunluo-HyperOS-Fixes/main/update.json

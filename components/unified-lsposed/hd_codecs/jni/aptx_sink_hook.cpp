@@ -54,6 +54,11 @@ static constexpr uintptr_t OFF_AUDIO_TRACK_CREATE         = 0x7c4c30;
 static constexpr uintptr_t OFF_LHDCV5_SRC_CAPS_BSS        = 0xed7170; // a2dp_lhdcv5_source_caps (.bss)
 static constexpr uintptr_t OFF_AVDT_DISC_LHDC_SKIP        = 0x960390; // disable {} LHDC codec gate
 static constexpr uintptr_t OFF_AVDT_DISC_LHDC_WL_SKIP     = 0x9604dc; // whitelist/blacklist skip branch
+static constexpr uintptr_t OFF_SBC_SINK_MAX_BP            = 0x9067d4; // A2DP_InitCodecConfigSbcSink max_bitpool (0x35 -> 0x4c)
+static constexpr uintptr_t OFF_SBC_MATCH_MAX_BP_LOG       = 0x904530; // A2DP_CodecInfoMatchesCapabilitySbc cap log (0x35 -> 0x4c)
+static constexpr uintptr_t OFF_SBC_MATCH_MAX_BP_CMP       = 0x9045a8; // A2DP_CodecInfoMatchesCapabilitySbc cmp (0x35 -> 0x4c)
+static constexpr uintptr_t OFF_SBC_ADJUST_MAX_BP          = 0x906e78; // A2DP_AdjustCodecSbc max_bitpool (0x35 -> 0x4c)
+static constexpr uintptr_t OFF_SBC_ADJUST_MAX_BP_CMP      = 0x906e8c; // A2DP_AdjustCodecSbc cmp (0x35 -> 0x4c)
 static constexpr uintptr_t OFF_CREATE_CODEC_JTAB_SLOT19   = 0x152afe + 19;
 static constexpr uintptr_t OFF_INIT_CODEC_CFG_JTAB_SLOT19 = 0x152c50 + 17; // idx 19 (SINK_LDAC) - 2
 static constexpr uintptr_t OFF_APTX_IS_SRC_SUPPORTED      = 0x913330;
@@ -1391,6 +1396,31 @@ static bool do_install() {
         } else {
             LOGE("Unexpected AVDT_DISC_LHDC_WL_SKIP ins: %08x", *p_wl);
         }
+    }
+
+    // Extend SBC Sink max_bitpool from 53 (0x35) to 76 (0x4c) for SBC-XQ compatibility
+    // (Dual Channel 44.1/48 kHz <= 871/948 kbps and Joint Stereo up to 452/492 kbps).
+    // Leaves A2DP_InitCodecConfigSbc (Source @ 0x906790) untouched at 53.
+    {
+        struct SbcBpPatch { uintptr_t off; uint32_t exp; uint32_t rep; const char* name; };
+        const SbcBpPatch kSbcPatches[] = {
+            { OFF_SBC_SINK_MAX_BP,       0x528006a9u, 0x52800989u, "SBC_SINK_MAX_BP" },
+            { OFF_SBC_MATCH_MAX_BP_LOG,  0x528006a8u, 0x52800988u, "SBC_MATCH_MAX_BP_LOG" },
+            { OFF_SBC_MATCH_MAX_BP_CMP,  0x7100d51fu, 0x7101311fu, "SBC_MATCH_MAX_BP_CMP" },
+            { OFF_SBC_ADJUST_MAX_BP,     0x528006aau, 0x5280098au, "SBC_ADJUST_MAX_BP" },
+            { OFF_SBC_ADJUST_MAX_BP_CMP, 0x7100d79fu, 0x7101339fu, "SBC_ADJUST_MAX_BP_CMP" },
+        };
+        int sbc_ok = 0;
+        for (const auto& p : kSbcPatches) {
+            uint32_t* ptr = (uint32_t*)(g_bt_base + p.off);
+            if (*ptr == p.exp) {
+                if (patch_rw((uintptr_t)ptr, &p.rep, 4, true)) sbc_ok++;
+            } else {
+                LOGE("Unexpected %s ins @ +0x%lx: %08x (expected %08x)",
+                     p.name, (unsigned long)p.off, *ptr, p.exp);
+            }
+        }
+        LOGI("SBC-XQ Sink max_bitpool=76 (0x4c) patches applied: %d/5", sbc_ok);
     }
 
     g_installed = ok;

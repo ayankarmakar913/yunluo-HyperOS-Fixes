@@ -5,6 +5,7 @@
 - Integrated **HD A2DP Sink Codec Add-on** (`LHDC V5 1000 kbps`, `LDAC 990 kbps`, `aptX HD 576 kbps`, `aptX Classic 384 kbps` software Sink decoding) into the unified LSPosed APK (`io.github.yunluo.hyperosfixes` `1.5.0`, `versionCode=150`):
   - Bundled bionic-only `lib/arm64-v8a/libaptx_sink.so` (`liblog.so`, `libdl.so`, `libm.so`, `libc.so`, `BIND_NOW`, Build ID guarded for `7cf4aa83cc2d47958325c59d449dd360`) with `android:extractNativeLibs="true"`.
   - Preserved third-party decoder sources and licenses (`LHDC-V5-Decoder` Apache-2.0, `libldacdec` `LICENSE`, `libopenaptx` GPLv3 `COPYING`) under `components/unified-lsposed/hd_codecs/`.
+  - Extended **SBC Sink `max_bitpool` from `53` (`0x35`) to `76` (`0x4c`)** for SBC-XQ compatibility (Dual Channel 44.1/48 kHz <= 871/948 kbps, Joint Stereo up to 452/492 kbps; leaves Source untouched at `53`).
   - Priority order: `LHDC V5 (8003) > LDAC (5001) > aptX HD (4001) > Opus (3501) > aptX Classic (3001) > AAC (2001) > SBC (1001)`.
   - Automatically removes superseded standalone `io.github.yunluo.aptxsinkexp` via `a2dp-core ensure-hook-apk` and `uninstall.sh`.
 - Includes `v1.4.1` **Dual-mode Java XOR gate** (`DualXorGateHook`) and `bluetooth.profile.bap.unicast.client.enabled=false` fix in `a2dp-core.c`.
