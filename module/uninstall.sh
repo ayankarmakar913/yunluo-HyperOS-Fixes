@@ -44,6 +44,6 @@ fi
 rm -rf /data/adb/yunluo-snapshot-blur /data/adb/yunluo_snapshot_blur 2>/dev/null || true
 
 # 4. Uninstall unified LSPosed APK (and any legacy standalone APKs)
-for _pkg in io.github.yunluo.hyperosfixes io.github.yunluo.btbigtile io.github.yunluo.snapshotblur com.ayankarmakar913.a2dpsettingshook; do
+for _pkg in io.github.yunluo.hyperosfixes io.github.yunluo.btbigtile io.github.yunluo.snapshotblur com.ayankarmakar913.a2dpsettingshook io.github.yunluo.aptxsinkexp; do
   /system/bin/pm uninstall "$_pkg" </dev/null >/dev/null 2>&1 || true
 done

@@ -141,6 +141,8 @@ UNI_DIR="$ROOT_DIR/components/unified-lsposed"
 if [ -f "$FRAMEWORK_RES" ] && command -v aapt2 >/dev/null 2>&1 && command -v apksigner >/dev/null 2>&1; then
     echo "- Compiling unified YunluoHyperOSFixes.apk from source..."
     FRAMEWORK_RES="$FRAMEWORK_RES" sh "$UNI_DIR/build_apk.sh" "$STAGE_DIR/apk/YunluoHyperOSFixes.apk"
+    mkdir -p "$PREBUILT_DIR/apk"
+    cp -f "$STAGE_DIR/apk/YunluoHyperOSFixes.apk" "$PREBUILT_DIR/apk/YunluoHyperOSFixes.apk"
 elif [ -f "$PREBUILT_DIR/apk/YunluoHyperOSFixes.apk" ]; then
     echo "! Framework APK unavailable; using prebuilt YunluoHyperOSFixes.apk from prebuilt/apk/."
     cp -a "$PREBUILT_DIR/apk/YunluoHyperOSFixes.apk" "$STAGE_DIR/apk/YunluoHyperOSFixes.apk"

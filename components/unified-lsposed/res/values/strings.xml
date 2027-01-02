@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Yunluo HyperOS 4 Fixes</string>
-    <string name="xposed_description">Unified hook for Redmi Pad (yunluo) HyperOS 4: Bluetooth Big Tile, Static Snapshot Blur (auto-follows Advanced textures), and A2DP Sink/Source/Dual mode controls in Bluetooth Additional settings.</string>
+    <string name="xposed_description">Unified hook for Redmi Pad (yunluo) HyperOS 4: Bluetooth Big Tile, Static Snapshot Blur (auto-follows Advanced textures), A2DP Settings controls, HD A2DP Sink codecs (LHDC V5/LDAC/aptX HD/aptX), multi-source focus switching, and Dual XOR gate.</string>
 </resources>

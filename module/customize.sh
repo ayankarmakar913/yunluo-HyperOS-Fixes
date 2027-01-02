@@ -217,7 +217,7 @@ cleanup_legacy_snapshot_blur || true
 # 6. Install single unified LSPosed APK (BT Big Tile + Snapshot Blur v3.1.0 + A2DP Settings Hook)
 if [ -f "$MODPATH/apk/YunluoHyperOSFixes.apk" ] && [ -x "$MODPATH/bin/a2dp-core" ]; then
   if MODDIR="$MODPATH" "$MODPATH/bin/a2dp-core" ensure-hook-apk "$MODPATH"; then
-    ui_print "- Unified LSPosed APK installed (io.github.yunluo.hyperosfixes v1.4.0)."
+    ui_print "- Unified LSPosed APK installed (io.github.yunluo.hyperosfixes v1.5.0)."
     if [ -x /data/adb/lspd/cli ]; then
       ui_print "  * Auto-enabled in Vector/LSPosed CLI with scope: com.android.systemui/0, com.android.settings/0, com.android.bluetooth/0"
     else

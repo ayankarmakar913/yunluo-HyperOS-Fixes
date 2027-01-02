@@ -52,7 +52,7 @@
 #define OVERLAY_RES             "com.android.bluetooth:bool/a2dp_sink_automatically_request_audio_focus"
 
 #define HOOK_PKG                "io.github.yunluo.hyperosfixes"
-#define HOOK_VER                140
+#define HOOK_VER                150
 #define ENABLE_SOURCE_OPUS      0
 
 #define GLOBAL_MODE_KEY         "a2dp_sink_yunluo_mode"
@@ -1580,13 +1580,16 @@ static bool apply_mode_props(int mode, bool with_overlay) {
     }
     const char *src_v = (mode == MODE_SINK) ? "false" : "true";
     const char *sink_v = (mode == MODE_SOURCE) ? "false" : "true";
-    const char *atgt = (mode == MODE_SOURCE) ? "true" : "false";
+    const char *atgt = (mode == MODE_SINK) ? "false" : "true";
     const char *actrl = (mode == MODE_SOURCE) ? "false" : "true";
 
     prop_set("bluetooth.profile.a2dp.source.enabled", src_v);
     prop_set("bluetooth.profile.a2dp.sink.enabled", sink_v);
     prop_set("persist.bluetooth.a2dp.source.enabled", src_v);
     prop_set("persist.bluetooth.a2dp.sink.enabled", sink_v);
+    /* HyperOS 4 yunluo ships bap.unicast.client.enabled=true without initializing
+     * LeAudioClient, causing bta_ag_sco_open -> LeAudioClient::Get() SIGABRT on mic/SCO open. */
+    prop_set("bluetooth.profile.bap.unicast.client.enabled", "false");
     apply_avrcp_props(atgt, actrl);
     apply_opus_props(mode);
 
@@ -1595,12 +1598,13 @@ static bool apply_mode_props(int mode, bool with_overlay) {
         else ensure_audio_focus_overlay();
     }
 
-    char gs[16], gk[16], gc[16], gt[16];
+    char gs[16], gk[16], gc[16], gt[16], gb[16];
     prop_get("bluetooth.profile.a2dp.source.enabled", gs, sizeof(gs));
     prop_get("bluetooth.profile.a2dp.sink.enabled", gk, sizeof(gk));
     prop_get("bluetooth.profile.avrcp.controller.enabled", gc, sizeof(gc));
     prop_get("bluetooth.profile.avrcp.target.enabled", gt, sizeof(gt));
-    log_msg("mode=%s src=%s sink=%s avrcpc=%s avrcpt=%s", mode_name(mode), gs, gk, gc, gt);
+    prop_get("bluetooth.profile.bap.unicast.client.enabled", gb, sizeof(gb));
+    log_msg("mode=%s src=%s sink=%s avrcpc=%s avrcpt=%s bap=%s", mode_name(mode), gs, gk, gc, gt, gb);
     return !strcmp(gs, src_v) && !strcmp(gk, sink_v);
 }
 
@@ -2096,6 +2100,7 @@ static bool ensure_hook_apk(const char *moddir) {
         "io.github.yunluo.btbigtile",
         "io.github.yunluo.snapshotblur",
         "com.ayankarmakar913.a2dpsettingshook",
+        "io.github.yunluo.aptxsinkexp",
         NULL
     };
     for (int i = 0; old_pkgs[i]; ++i) {
@@ -2380,6 +2385,7 @@ static int cmd_uninstall(void) {
     disable_audio_focus_overlay();
     umount_native_bt_patch();
     apply_mode_props(MODE_SOURCE, false);
+    prop_set("bluetooth.profile.bap.unicast.client.enabled", "true");
     prop_set("persist.bluetooth.disable.mihc", "false");
     prop_del("persist.bluetooth.opus.enabled");
     prop_del("bluetooth.a2dp.source.aac_priority.config");
